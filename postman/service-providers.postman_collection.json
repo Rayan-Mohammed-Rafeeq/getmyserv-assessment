@@ -1,0 +1,105 @@
+{
+  "info": {
+    "name": "GetMyServ Service Providers",
+    "description": "Checks the directory API against the local Express server.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "List providers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/providers",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "providers"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200 OK\", () => {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response is JSON\", () => {",
+              "  pm.response.to.be.json;",
+              "});",
+              "",
+              "pm.test(\"Exactly 10 providers are returned\", () => {",
+              "  const { data } = pm.response.json();",
+              "  pm.expect(data).to.be.an(\"array\").with.lengthOf(10);",
+              "});",
+              "",
+              "pm.test(\"Providers have unique IDs and all required fields\", () => {",
+              "  const { data } = pm.response.json();",
+              "  const ids = new Set();",
+              "  data.forEach((provider) => {",
+              "    pm.expect(provider).to.include.all.keys(\"id\", \"name\", \"category\", \"city\", \"description\");",
+              "    pm.expect(Number.isInteger(provider.id) && provider.id > 0).to.be.true;",
+              "    ids.add(provider.id);",
+              "",
+              "    [\"name\", \"category\", \"city\", \"description\"].forEach((field) => {",
+              "      pm.expect(provider[field], field).to.be.a(\"string\").and.match(/\\S/);",
+              "    });",
+              "  });",
+              "  pm.expect(ids.size).to.equal(data.length);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown endpoint",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/missing",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "missing"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 404 Not Found\", () => {",
+              "  pm.response.to.have.status(404);",
+              "});",
+              "",
+              "pm.test(\"Response uses the JSON error format\", () => {",
+              "  pm.response.to.be.json;",
+              "  pm.expect(pm.response.json()).to.deep.equal({ error: { message: \"Endpoint not found.\" } });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
